@@ -2,7 +2,7 @@
 
 Which process is holding port 3000, and which folder was it started from.
 
-![portmap output](portmap.png)
+![portmap output](portmap.svg)
 
 ## Why
 
