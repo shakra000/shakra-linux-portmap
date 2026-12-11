@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="326" viewBox="0 0 900 326" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace">
+<rect width="900" height="326" rx="8" fill="#0d1117"/>
+<rect x="0" y="0" width="900" height="34" rx="8" fill="#161b22"/>
+<circle cx="24" cy="17" r="6" fill="#ff5f56"/><circle cx="46" cy="17" r="6" fill="#ffbd2e"/><circle cx="68" cy="17" r="6" fill="#27c93f"/>
+<text x="28" y="62" fill="#c9d1d9" font-size="17" xml:space="preserve">$ portmap</text>
+<text x="28" y="88" fill="#58e08a" font-size="17" xml:space="preserve"></text>
+<text x="28" y="114" fill="#58e08a" font-size="17" xml:space="preserve">PORT   PROTO PROCESS         PID     UPTIME   WORKING DIR</text>
+<text x="28" y="140" fill="#58e08a" font-size="17" xml:space="preserve">------ ----- --------------- ------- -------- -----------</text>
+<text x="28" y="166" fill="#58e08a" font-size="17" xml:space="preserve">3000   tcp   python3         1045    0m       /tmp</text>
+<text x="28" y="192" fill="#58e08a" font-size="17" xml:space="preserve">5000   tcp   python3         1047    0m       /tmp</text>
+<text x="28" y="218" fill="#58e08a" font-size="17" xml:space="preserve">8000   tcp   python3         1043    0m       /tmp</text>
+<text x="28" y="244" fill="#58e08a" font-size="17" xml:space="preserve">8080   tcp6  agent-exec-serv 814     2m       ~</text>
+<text x="28" y="270" fill="#58e08a" font-size="17" xml:space="preserve"></text>
+<text x="28" y="296" fill="#58e08a" font-size="17" xml:space="preserve">4 listening socket(s). Ports owned by other users show as "-" without root.</text>
+</svg>
