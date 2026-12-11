@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# portmap - what is listening on your ports, and from which folder it was started
+# No root needed. Reads /proc directly, so it works without ss, lsof or netstat.
+set -u
+
+JSON=0
+[ "${1:-}" = "--json" ] && JSON=1
+
+# hex port -> decimal
+hex2port() { printf '%d' "0x$1" 2>/dev/null || echo "?"; }
+
+# socket inode -> "pid comm cwd starttime"
+declare -A OWNER
+
+scan_fds() {
+  local fd link pid comm cwd start
+  for pid in /proc/[0-9]*; do
+    pid=${pid#/proc/}
+    [ -r "/proc/$pid/fd" ] || continue
+    for fd in /proc/$pid/fd/*; do
+      link=$(readlink "$fd" 2>/dev/null) || continue
+      case "$link" in
+        socket:\[*\])
+          local ino=${link#socket:[}
+          ino=${ino%]}
+          if [ -z "${OWNER[$ino]:-}" ]; then
+            comm=$(tr -d '\0' < "/proc/$pid/comm" 2>/dev/null)
+            cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null)
+            start=$(awk '{print $22}' "/proc/$pid/stat" 2>/dev/null)
+            OWNER[$ino]="$pid|${comm:-?}|${cwd:-?}|${start:-0}"
+          fi
+          ;;
+      esac
+    done
+  done
+}
+
+scan_fds
+
+# uptime in a human form from the process start tick (clock ticks are 100/s on Linux)
+uptime_of() {
+  local start=$1
+  [ -z "$start" ] || [ "$start" = "0" ] && { echo "-"; return; }
+  local boot now secs
+  boot=$(awk '/^btime/{print $2}' /proc/stat)
+  now=$(date +%s)
+  secs=$(( now - boot - start / 100 ))
+  [ $secs -lt 0 ] && secs=0
+  local d=$((secs/86400)) h=$(((secs%86400)/3600)) m=$(((secs%3600)/60))
+  if [ $d -gt 0 ]; then echo "${d}d ${h}h"
+  elif [ $h -gt 0 ]; then echo "${h}h ${m}m"
+  else echo "${m}m"; fi
+}
+
+rows=""
+print_row() {
+  local port=$1 proto=$2 inode=$3
+  local pid="-" comm="-" cwd="-" up="-"
+  if [ -n "${OWNER[$inode]:-}" ]; then
+    IFS='|' read -r pid comm cwd start <<< "${OWNER[$inode]}"
+    up=$(uptime_of "$start")
+  fi
+  # shorten the home directory so the table stays readable
+  case "$cwd" in
+    "$HOME"*) cwd="~${cwd#$HOME}" ;;
+  esac
+  printf '%-6s %-5s %-15s %-7s %-8s %s\n' "$port" "$proto" "$comm" "$pid" "$up" "$cwd"
+}
+
+read_sockets() {
+  local file=$1 proto=$2
+  [ -r "$file" ] || return
+  # local_address is field 2, state field 4, inode field 10
+  awk 'NR>1 && $4=="0A" {print $2, $10}' "$file" | while read -r addr inode; do
+    local port_hex=${addr##*:}
+    print_row "$(hex2port "$port_hex")" "$proto" "$inode"
+  done
+}
+
+if [ "$JSON" -eq 0 ]; then
+  printf '%-6s %-5s %-15s %-7s %-8s %s\n' PORT PROTO PROCESS PID UPTIME "WORKING DIR"
+  printf '%-6s %-5s %-15s %-7s %-8s %s\n' "------" "-----" "---------------" "-------" "--------" "-----------"
+fi
+{
+  read_sockets /proc/net/tcp tcp
+  read_sockets /proc/net/tcp6 tcp6
+} | sort -n > /tmp/.portmap.$$
+
+if [ "$JSON" -eq 1 ]; then
+  awk 'BEGIN{print "["} {gsub(/"/,""); printf "%s  {\"port\":\"%s\",\"proto\":\"%s\",\"process\":\"%s\",\"pid\":\"%s\",\"uptime\":\"%s\",\"cwd\":\"%s\"}", (NR>1?",\n":""), $1,$2,$3,$4,$5,$6} END{print "\n]"}' /tmp/.portmap.$$
+else
+  cat /tmp/.portmap.$$
+  total=$(wc -l < /tmp/.portmap.$$)
+  echo
+  echo "$total listening socket(s). Ports owned by other users show as \"-\" without root."
+fi
+rm -f /tmp/.portmap.$$
