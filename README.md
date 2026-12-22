@@ -1,4 +1,6 @@
-# portmap
+# portmap — which process is holding port 3000
+
+Find the process behind a port and the folder it was started from, on Linux. One command, no root needed.
 
 Which process is holding port 3000, and which folder was it started from.
 
